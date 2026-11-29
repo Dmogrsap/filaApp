@@ -145,6 +145,12 @@
   text-align: center;
 }
 
+.error-state {
+  border-color: #fecaca;
+  background: #fef2f2;
+  color: #b91c1c;
+}
+
 .btn-upload {
   display: inline-flex;
   align-items: center;

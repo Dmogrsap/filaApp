@@ -77,21 +77,21 @@
       <button
         type="button"
         [class.active]="mediaTypeFilter === 'all'"
-        (click)="mediaTypeFilter = 'all'"
+        (click)="setMediaTypeFilter('all')"
       >
         Todo
       </button>
       <button
         type="button"
         [class.active]="mediaTypeFilter === 'images'"
-        (click)="mediaTypeFilter = 'images'"
+        (click)="setMediaTypeFilter('images')"
       >
         Imágenes
       </button>
       <button
         type="button"
         [class.active]="mediaTypeFilter === 'documents'"
-        (click)="mediaTypeFilter = 'documents'"
+        (click)="setMediaTypeFilter('documents')"
       >
         Archivos
       </button>
@@ -112,7 +112,11 @@
     </label>
   </div>
 
-  <div *ngIf="!loading && visibleFiles.length === 0" class="empty-state">
+  <div *ngIf="!loading && loadError" class="empty-state error-state" role="alert">
+    No se pudieron cargar los archivos desde Supabase: {{ loadError }}
+  </div>
+
+  <div *ngIf="!loading && !loadError && visibleFiles.length === 0" class="empty-state">
     No hay archivos que coincidan con los filtros seleccionados.
   </div>
 

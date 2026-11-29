@@ -14,7 +14,9 @@ export class MultimediaComponent {
   /* --- Variables --- */
   public uploading = false;
   public loading = false;
+  public loadError = '';
   public images: any[] = [];
+  public visibleFiles: any[] = [];
   public mediaTypeFilter: MediaTypeFilter = 'all';
   public categoryFilter: MediaCategory | 'all' = 'all';
   public uploadCategory: MediaCategory | '' = '';
@@ -58,11 +60,19 @@ export class MultimediaComponent {
 
     try {
       this.uploading = true;
-      await this.supabaseStorage.uploadFile(
+      const uploadedFile = await this.supabaseStorage.uploadFile(
         file,
         `multimedia/${this.uploadCategory}`,
       );
       await this.loadFiles();
+      if (this.loadError || !this.isFileListed(uploadedFile.path)) {
+        Swal.fire(
+          'Archivo guardado, pero no visible',
+          this.getFileListError(uploadedFile.path),
+          'warning',
+        );
+        return;
+      }
       Swal.fire({
         icon: 'success',
         title: '¡Archivo subido!',
@@ -86,13 +96,26 @@ export class MultimediaComponent {
   async loadFiles() {
     try {
       this.loading = true;
-      const files = await this.supabaseStorage.listFilesRecursively('multimedia');
+      this.loadError = '';
+      const categoryFolders = this.categories.map(
+        (category) => `multimedia/${category.value}`,
+      );
+      const [rootFiles, ...categoryFiles] = await Promise.all([
+        this.supabaseStorage.listFiles('multimedia'),
+        ...categoryFolders.map((folder) =>
+          this.supabaseStorage.listFilesRecursively(folder),
+        ),
+      ]);
+      const files = [...rootFiles, ...categoryFiles.flat()];
       this.images = files.map((file) => ({
         ...file,
         category: this.getCategoryFromPath(file.path),
       }));
+      this.updateVisibleFiles();
     } catch (err) {
       console.error('Error listing files from Supabase', err);
+      this.loadError =
+        err instanceof Error ? err.message : 'Error desconocido al listar archivos.';
     } finally {
       this.loading = false;
     }
@@ -114,13 +137,21 @@ export class MultimediaComponent {
 
     try {
       this.uploading = true;
-      await this.supabaseStorage.replaceFile(
+      const replacedFile = await this.supabaseStorage.replaceFile(
         this.imageToReplace.path,
         file,
         this.getFolderForCategory(this.imageToReplace.category),
       );
       this.imageToReplace = null;
       await this.loadFiles();
+      if (this.loadError || !this.isFileListed(replacedFile.path)) {
+        Swal.fire(
+          'Archivo actualizado, pero no visible',
+          this.getFileListError(replacedFile.path),
+          'warning',
+        );
+        return;
+      }
       Swal.fire({
         icon: 'success',
         title: '¡Archivo reemplazado!',
@@ -147,8 +178,13 @@ export class MultimediaComponent {
     this.popupVisible = true;
   }
 
-  get visibleFiles(): any[] {
-    return this.images.filter((file) => {
+  setMediaTypeFilter(filter: MediaTypeFilter): void {
+    this.mediaTypeFilter = filter;
+    this.updateVisibleFiles();
+  }
+
+  private updateVisibleFiles(): void {
+    this.visibleFiles = this.images.filter((file) => {
       const matchesType =
         this.mediaTypeFilter === 'all' ||
         (this.mediaTypeFilter === 'images' && this.isImage(file)) ||
@@ -169,6 +205,7 @@ export class MultimediaComponent {
     const value = (event.target as HTMLSelectElement).value;
     this.categoryFilter =
       value === 'all' || this.isMediaCategory(value) ? value : 'all';
+    this.updateVisibleFiles();
   }
 
   private isMediaCategory(value: string): value is MediaCategory {
@@ -193,6 +230,17 @@ export class MultimediaComponent {
     return category === 'sin-categoria'
       ? 'multimedia'
       : `multimedia/${category}`;
+  }
+
+  private isFileListed(path: string): boolean {
+    return this.images.some((file) => file.path === path);
+  }
+
+  private getFileListError(path: string): string {
+    return (
+      this.loadError ||
+      `Supabase Storage no devolvió "${path}" al listar. Verifica el bucket, la ruta y la política SELECT de storage.objects.`
+    );
   }
 
   isSupportedFile(file: File): boolean {

@@ -83,9 +83,7 @@ export class SupabaseStorageService {
 
   async listFiles(
     prefix = 'coffee',
-  ): Promise<
-    { path: string; url: string; name?: string; created_at?: string | null }[]
-  > {
+  ): Promise<StorageFile[]> {
     return this.listFolderFiles(prefix, false);
   }
 
