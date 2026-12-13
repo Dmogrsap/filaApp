@@ -1,8 +1,15 @@
 import { Component } from '@angular/core';
 import Swal from 'sweetalert2';
 import { SupabaseStorageService } from '../services/supabase-storage.service';
+import { SongManagerService } from '../services/song-manager.service';
+import { PositionConfig } from 'devextreme/animation/position';
 
-type MediaCategory = 'predicacion' | 'anuncios' | 'dominical' | 'fondos' | 'sin-categoria';
+type MediaCategory =
+  | 'predicacion'
+  | 'anuncios'
+  | 'dominical'
+  | 'fondos'
+  | 'sin-categoria';
 type MediaTypeFilter = 'all' | 'images' | 'documents';
 
 @Component({
@@ -30,12 +37,75 @@ export class MultimediaComponent {
   public imageToReplace: any = null;
   public selectedImage: any;
   public popupVisible = false;
+  public musiciansPopupVisible = false;
+  public loadIndicatorVisible = false;
+  public datasourceSongs: any[] = [];
+  public dataSourceMenusTab: any[] = [];
+  public filteredSundaySongs: any[] = [];
+  public filteredServidores: any[] = [];
+  public filteredServidoresMusicos: any[] = [];
+  selectedSong?: any;
+  previewText: string = '';
+  showOnlySunday: boolean = false;
+    public songEditorPopupWidth = 700;
+    public songEditorPopupHeight = 525;
+    public songEditorPopupPosition: PositionConfig = {
+      my: 'center',
+      at: 'center',
+      of: 'window',
+    };
+    private readonly onVisualViewportResize = () =>
+      this.updateSongEditorPopupSize();
 
   /* --- Fin de variables --- */
-  constructor(private supabaseStorage: SupabaseStorageService) {}
+  constructor(
+    private supabaseStorage: SupabaseStorageService,
+    private songService: SongManagerService,
+  ) {}
 
   ngOnInit(): void {
     this.loadFiles();
+    this.dataSourceMenusTab = [
+      { Nombre: 'Add/ Edit Archivos Multimedia' },
+      { Nombre: 'Add/ Edit Canciones' },
+    ];
+
+    this.updateSongEditorPopupSize();
+    window.visualViewport?.addEventListener(
+      'resize',
+      this.onVisualViewportResize
+    );
+
+    this.songService.getSongs().subscribe((result: any[]) => {
+      this.datasourceSongs = result.sort((a, b) =>
+        a.Titulo.localeCompare(b.Titulo),
+      );
+      //console.log('datasourceSongs', this.datasourceSongs);
+      this.filteredSundaySongs = this.datasourceSongs.filter(
+        (song) => song.usaDomingo === true,
+      );
+      this.loadIndicatorVisible = false;
+
+      //console.log('filteredSundaySongs', this.filteredSundaySongs);
+    });
+  }
+
+  onSelectionChanged(
+    selectedRowKeys: any,
+    cellInfo: any,
+    dropDownBoxComponent: any,
+  ) {
+    cellInfo.value = selectedRowKeys[0];
+    if (selectedRowKeys.length > 0) {
+      dropDownBoxComponent.close();
+    }
+  }
+
+    getDisplayExpr(item: any) {
+    if (!item) {
+      return '';
+    }
+    return `$ ${item.Nombre}, `;
   }
 
   async onFileSelected(event: any) {
@@ -43,7 +113,11 @@ export class MultimediaComponent {
     if (!file) return;
 
     if (!this.uploadCategory || this.uploadCategory === 'sin-categoria') {
-      Swal.fire('Selecciona una categoría', 'Elige dónde guardar el archivo.', 'warning');
+      Swal.fire(
+        'Selecciona una categoría',
+        'Elige dónde guardar el archivo.',
+        'warning',
+      );
       event.target.value = '';
       return;
     }
@@ -115,7 +189,9 @@ export class MultimediaComponent {
     } catch (err) {
       console.error('Error listing files from Supabase', err);
       this.loadError =
-        err instanceof Error ? err.message : 'Error desconocido al listar archivos.';
+        err instanceof Error
+          ? err.message
+          : 'Error desconocido al listar archivos.';
     } finally {
       this.loading = false;
     }
@@ -190,8 +266,7 @@ export class MultimediaComponent {
         (this.mediaTypeFilter === 'images' && this.isImage(file)) ||
         (this.mediaTypeFilter === 'documents' && !this.isImage(file));
       const matchesCategory =
-        this.categoryFilter === 'all' ||
-        file.category === this.categoryFilter;
+        this.categoryFilter === 'all' || file.category === this.categoryFilter;
       return matchesType && matchesCategory;
     });
   }
@@ -217,6 +292,31 @@ export class MultimediaComponent {
       this.categories.find((option) => option.value === category)?.label ||
       'Sin categoría'
     );
+  }
+
+    updateSongEditorPopupSize(): void {
+    const viewportWidth = window.visualViewport?.width ?? window.innerWidth;
+    const viewportHeight = window.visualViewport?.height ?? window.innerHeight;
+
+    if (viewportWidth <= 768) {
+      this.songEditorPopupWidth = Math.round(viewportWidth * 0.92);
+      this.songEditorPopupHeight = Math.round(viewportHeight * 0.82);
+      this.songEditorPopupPosition = {
+        my: 'top',
+        at: 'top',
+        of: 'window',
+        offset: { x: 0, y: 8 },
+      };
+      return;
+    }
+
+    this.songEditorPopupWidth = 700;
+    this.songEditorPopupHeight = 525;
+    this.songEditorPopupPosition = {
+      my: 'center',
+      at: 'center',
+      of: 'window',
+    };
   }
 
   private getCategoryFromPath(path: string): MediaCategory {
@@ -299,7 +399,9 @@ export class MultimediaComponent {
           'pptx',
       };
       const extension =
-        (dotIndex > 0 ? originalName.substring(dotIndex + 1).toLowerCase() : '') ||
+        (dotIndex > 0
+          ? originalName.substring(dotIndex + 1).toLowerCase()
+          : '') ||
         mimeExtensions[blob.type] ||
         'jpg';
       const downloadName = `${nameWithoutExtension}.${extension}`;
@@ -308,10 +410,10 @@ export class MultimediaComponent {
         jpeg: 'image/jpeg',
         pdf: 'application/pdf',
         ppt: 'application/vnd.ms-powerpoint',
-        pptx:
-          'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+        pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
       };
-      const mimeType = mimeTypes[extension] || blob.type || 'application/octet-stream';
+      const mimeType =
+        mimeTypes[extension] || blob.type || 'application/octet-stream';
 
       const savePicker = (window as any).showSaveFilePicker;
       if (typeof savePicker === 'function') {
@@ -344,7 +446,8 @@ export class MultimediaComponent {
         showCancelButton: true,
         confirmButtonText: 'Descargar',
         cancelButtonText: 'Cancelar',
-        inputValidator: (value) => (!value.trim() ? 'Ingresa un nombre válido' : undefined),
+        inputValidator: (value) =>
+          !value.trim() ? 'Ingresa un nombre válido' : undefined,
       });
       if (!result.isConfirmed) return;
 
@@ -402,4 +505,141 @@ export class MultimediaComponent {
       this.loading = false;
     }
   }
+
+  onSavingSongs(e: any) {
+    const change = e.changes?.[0];
+    if (!change) {
+      return;
+    }
+
+    const cleanData = { ...(change.data || {}) };
+    Object.keys(cleanData).forEach((key) => {
+      if (/^__.*__$/.test(key)) {
+        delete cleanData[key];
+      }
+    });
+
+    const id = typeof change.key === 'string' ? change.key : change.key?.id;
+    let savePromise: Promise<unknown>;
+    let successMessage: string;
+
+    if (change.type === 'insert') {
+      savePromise = this.songService.addSongs(cleanData);
+      successMessage = 'Canción agregada correctamente.';
+    } else if (change.type === 'update') {
+      if (!id) {
+        throw new Error('La canción no tiene un identificador válido.');
+      }
+      savePromise = this.songService.updateSongs(id, cleanData);
+      successMessage = 'Canción actualizada correctamente.';
+    } else if (change.type === 'remove') {
+      if (!id) {
+        throw new Error('La canción no tiene un identificador válido.');
+      }
+      savePromise = this.songService.deleteSongs(id);
+      successMessage = 'Canción eliminada correctamente.';
+    } else {
+      throw new Error(`Tipo de cambio de canción no soportado: ${change.type}`);
+    }
+
+    e.cancel = true;
+    e.promise = savePromise
+      .then(() => {
+        e.component.cancelEditData();
+        return Swal.fire({
+          icon: 'success',
+          title: 'Guardado',
+          text: successMessage,
+        });
+      })
+      .catch((error: unknown) => {
+        console.error('Error al guardar la canción en Firestore:', error);
+        const message = error instanceof Error ? ` ${error.message}` : '';
+        return Swal.fire({
+          icon: 'error',
+          title: 'No se pudo guardar',
+          text: `Verifica tu conexión e inténtalo de nuevo.${message}`,
+        });
+      });
+  }
+
+  onRowClick(e: any) {
+    this.selectedSong = e.data;
+    this.previewText = `Título: ${e.data.Titulo}\n \nAcordes: \n\n ${e.data.Acordes}\n \nLetra: \n\n ${e.data.Letra}`;
+  }
+
+  downloadSongPdf() {
+    if (!this.selectedSong) {
+      return;
+    }
+
+    const printWindow = window.open('', '_blank');
+    if (!printWindow) {
+      Swal.fire({
+        icon: 'error',
+        title: 'No se pudo abrir la impresión',
+        text: 'Permite las ventanas emergentes e inténtalo de nuevo.',
+      });
+      return;
+    }
+
+    const document = printWindow.document;
+    document.title = this.selectedSong.Titulo || 'Canción';
+    document.body.innerHTML = '';
+
+    const style = document.createElement('style');
+    style.textContent = `
+      @page { margin: 18mm; }
+      body { color: #111; font-family: Arial, sans-serif; }
+      h1 { font-size: 22px; margin: 0 0 20px; }
+      h2 { font-size: 16px; margin: 18px 0 8px; }
+      pre {
+        font-family: Arial, sans-serif;
+        font-size: 12pt;
+        line-height: 1.5;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+        margin: 0;
+      }
+    `;
+    document.head.appendChild(style);
+
+    const title = document.createElement('h1');
+    title.textContent = this.selectedSong.Titulo || 'Canción';
+    document.body.appendChild(title);
+
+    [
+      { heading: 'Acordes', content: this.selectedSong.Acordes },
+      { heading: 'Letra', content: this.selectedSong.Letra },
+    ].forEach(({ heading, content }) => {
+      const sectionHeading = document.createElement('h2');
+      sectionHeading.textContent = heading;
+      document.body.appendChild(sectionHeading);
+
+      const sectionContent = document.createElement('pre');
+      sectionContent.textContent = content || '';
+      document.body.appendChild(sectionContent);
+    });
+
+    printWindow.onafterprint = () => printWindow.close();
+    printWindow.focus();
+    printWindow.print();
+  }
+
+  onSelect(e: any) {
+    this.selectedSong = e.selectedRowsData[0];
+    this.previewText = '';
+  }
+
+  get previewTitulo() {
+    return this.selectedSong ? this.selectedSong.Titulo : '';
+  }
+  get previewAcordes() {
+    return this.selectedSong ? this.selectedSong.Acordes : '';
+  }
+  get previewLetra() {
+    return this.selectedSong ? this.selectedSong.Letra : '';
+  }
+
+  onExporting(e: any) {}
 }

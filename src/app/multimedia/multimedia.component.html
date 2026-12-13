@@ -1,278 +1,653 @@
-<p>multimedia works!</p>
-<div class="gallery-card">
-  <div class="gallery-card-header">
-    <div class="gallery-title-wrapper">
-      <div class="gallery-title-row">
-        <h2 class="gallery-title">Archivos Multimedia</h2>
-        <span class="gallery-badge">{{ visibleFiles.length }} {{ visibleFiles.length === 1 ? 'archivo' : 'archivos' }}</span>
-      </div>
-      <p class="gallery-subtitle">
-        Organiza imágenes y documentos por categoría.
-      </p>
-    </div>
+<div class="row" style="width: 101%">
+  <!--------------------------------------codigo Nuevo---------------------------------->
+  <dx-load-indicator
+    id="large-indicator-custom"
+    indicatorSrc="assets/img/loading1.gif"
+    height="50"
+    width="50"
+    [visible]="loadIndicatorVisible"
+  ></dx-load-indicator>
+  <div *ngIf="loadIndicatorVisible === false">
+    <dx-tab-panel
+      width="100%"
+      [dataSource]="dataSourceMenusTab"
+      [selectedIndex]="0"
+      [loop]="false"
+      [animationEnabled]="true"
+      [swipeEnabled]="true"
+      [scrollingEnabled]="true"
+    >
+      <dxo-scrolling mode="virtual"></dxo-scrolling>
 
-    <div class="gallery-actions">
-      <label class="upload-category">
-        <span>Guardar en</span>
-        <select
-          [value]="uploadCategory"
-          (change)="onUploadCategoryChange($event)"
-          aria-label="Categoría del archivo nuevo"
-        >
-          <option value="" disabled>Elige categoría</option>
-          <option
-            *ngFor="let category of categories"
-            [value]="category.value"
-            [disabled]="category.value === 'sin-categoria'"
+      <div *dxTemplate="let titulo of 'title'">
+        <span id="titles">{{ titulo.Nombre }}</span>
+      </div>
+      <div *dxTemplate="let items of 'item'">
+        <div class="tabpanel-item">
+          <div
+            *ngIf="items.Nombre == 'Add/ Edit Archivos Multimedia'"
+            class="container-fluid"
           >
-            {{ category.label }}
-          </option>
-        </select>
-      </label>
+            <div class="gallery-card">
+              <div class="gallery-card-header">
+                <div class="gallery-title-wrapper">
+                  <div class="gallery-title-row">
+                    <h2 class="gallery-title">Archivos Multimedia</h2>
+                    <span class="gallery-badge"
+                      >{{ visibleFiles.length }}
+                      {{
+                        visibleFiles.length === 1 ? "archivo" : "archivos"
+                      }}</span
+                    >
+                  </div>
+                  <p class="gallery-subtitle">
+                    Organiza imágenes y documentos por categoría.
+                  </p>
+                </div>
 
-      <input
-        #fileInput
-        type="file"
-        accept="image/*,.pdf,.ppt,.pptx,application/pdf,application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.presentationml.presentation"
-        (change)="onFileSelected($event)"
-        style="display: none"
-      />
-      <input
-        #replaceFileInput
-        type="file"
-        accept="image/*,.pdf,.ppt,.pptx,application/pdf,application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.presentationml.presentation"
-        (change)="onReplaceFileSelected($event)"
-        style="display: none"
-      />
+                <div class="gallery-actions">
+                  <label class="upload-category">
+                    <span>Guardar en</span>
+                    <select
+                      [value]="uploadCategory"
+                      (change)="onUploadCategoryChange($event)"
+                      aria-label="Categoría del archivo nuevo"
+                    >
+                      <option value="" disabled>Elige categoría</option>
+                      <option
+                        *ngFor="let category of categories"
+                        [value]="category.value"
+                        [disabled]="category.value === 'sin-categoria'"
+                      >
+                        {{ category.label }}
+                      </option>
+                    </select>
+                  </label>
 
-      <button
-        type="button"
-        class="btn-upload"
-        [disabled]="uploading || loading || !uploadCategory"
-        (click)="fileInput.click()"
-      >
-        <dx-load-indicator
-          *ngIf="uploading"
-          [width]="18"
-          [height]="18"
-        ></dx-load-indicator>
-        <span *ngIf="!uploading" class="btn-icon">📤</span>
-        <span>{{ uploading ? 'Subiendo...' : 'Subir Archivo' }}</span>
-      </button>
+                  <input
+                    #fileInput
+                    type="file"
+                    accept="image/*,.pdf,.ppt,.pptx,application/pdf,application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.presentationml.presentation"
+                    (change)="onFileSelected($event)"
+                    style="display: none"
+                  />
+                  <input
+                    #replaceFileInput
+                    type="file"
+                    accept="image/*,.pdf,.ppt,.pptx,application/pdf,application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.presentationml.presentation"
+                    (change)="onReplaceFileSelected($event)"
+                    style="display: none"
+                  />
 
-      <button
-        type="button"
-        class="btn-refresh"
-        [disabled]="loading"
-        (click)="loadFiles()"
-        title="Recargar archivos"
-      >
-        <span>🔄</span>
-      </button>
-    </div>
-  </div>
+                  <button
+                    type="button"
+                    class="btn-upload"
+                    [disabled]="uploading || loading || !uploadCategory"
+                    (click)="fileInput.click()"
+                  >
+                    <dx-load-indicator
+                      *ngIf="uploading"
+                      [width]="18"
+                      [height]="18"
+                    ></dx-load-indicator>
+                    <span *ngIf="!uploading" class="btn-icon">📤</span>
+                    <span>{{
+                      uploading ? "Subiendo..." : "Subir Archivo"
+                    }}</span>
+                  </button>
 
-  <div class="media-filters">
-    <div class="media-type-tabs" role="group" aria-label="Filtrar por tipo">
-      <button
-        type="button"
-        [class.active]="mediaTypeFilter === 'all'"
-        (click)="setMediaTypeFilter('all')"
-      >
-        Todo
-      </button>
-      <button
-        type="button"
-        [class.active]="mediaTypeFilter === 'images'"
-        (click)="setMediaTypeFilter('images')"
-      >
-        Imágenes
-      </button>
-      <button
-        type="button"
-        [class.active]="mediaTypeFilter === 'documents'"
-        (click)="setMediaTypeFilter('documents')"
-      >
-        Archivos
-      </button>
-    </div>
+                  <button
+                    type="button"
+                    class="btn-refresh"
+                    [disabled]="loading"
+                    (click)="loadFiles()"
+                    title="Recargar archivos"
+                  >
+                    <span>🔄</span>
+                  </button>
+                </div>
+              </div>
 
-    <label class="category-filter">
-      <span>Categoría</span>
-      <select
-        [value]="categoryFilter"
-        (change)="onCategoryFilterChange($event)"
-        aria-label="Filtrar por categoría"
-      >
-        <option value="all">Todas las categorías</option>
-        <option *ngFor="let category of categories" [value]="category.value">
-          {{ category.label }}
-        </option>
-      </select>
-    </label>
-  </div>
+              <div class="media-filters">
+                <div
+                  class="media-type-tabs"
+                  role="group"
+                  aria-label="Filtrar por tipo"
+                >
+                  <button
+                    type="button"
+                    [class.active]="mediaTypeFilter === 'all'"
+                    (click)="setMediaTypeFilter('all')"
+                  >
+                    Todo
+                  </button>
+                  <button
+                    type="button"
+                    [class.active]="mediaTypeFilter === 'images'"
+                    (click)="setMediaTypeFilter('images')"
+                  >
+                    Imágenes
+                  </button>
+                  <button
+                    type="button"
+                    [class.active]="mediaTypeFilter === 'documents'"
+                    (click)="setMediaTypeFilter('documents')"
+                  >
+                    Archivos
+                  </button>
+                </div>
 
-  <div *ngIf="!loading && loadError" class="empty-state error-state" role="alert">
-    No se pudieron cargar los archivos desde Supabase: {{ loadError }}
-  </div>
+                <label class="category-filter">
+                  <span>Categoría</span>
+                  <select
+                    [value]="categoryFilter"
+                    (change)="onCategoryFilterChange($event)"
+                    aria-label="Filtrar por categoría"
+                  >
+                    <option value="all">Todas las categorías</option>
+                    <option
+                      *ngFor="let category of categories"
+                      [value]="category.value"
+                    >
+                      {{ category.label }}
+                    </option>
+                  </select>
+                </label>
+              </div>
 
-  <div *ngIf="!loading && !loadError && visibleFiles.length === 0" class="empty-state">
-    No hay archivos que coincidan con los filtros seleccionados.
-  </div>
+              <div
+                *ngIf="!loading && loadError"
+                class="empty-state error-state"
+                role="alert"
+              >
+                No se pudieron cargar los archivos desde Supabase:
+                {{ loadError }}
+              </div>
 
-  <dx-data-grid
-    [dataSource]="visibleFiles"
-    [showBorders]="true"
-    [rowAlternationEnabled]="true"
-    [columnAutoWidth]="true"
-    [hoverStateEnabled]="true"
-    class="styled-grid"
-    height="480"
-  >
-    <dxo-search-panel
-      [visible]="true"
-      [highlightCaseSensitive]="false"
-      placeholder="Buscar archivos..."
-    ></dxo-search-panel>
+              <div
+                *ngIf="!loading && !loadError && visibleFiles.length === 0"
+                class="empty-state"
+              >
+                No hay archivos que coincidan con los filtros seleccionados.
+              </div>
 
-    <dxi-column
-      caption="Vista Previa"
-      cellTemplate="imageCell"
-      [width]="120"
-      alignment="center"
-    ></dxi-column>
+              <dx-data-grid
+                [dataSource]="visibleFiles"
+                [showBorders]="true"
+                [rowAlternationEnabled]="true"
+                [columnAutoWidth]="true"
+                [hoverStateEnabled]="true"
+                class="styled-grid"
+                height="480"
+              >
+                <dxo-search-panel
+                  [visible]="true"
+                  [highlightCaseSensitive]="false"
+                  placeholder="Buscar archivos..."
+                ></dxo-search-panel>
 
-    <dxi-column dataField="name" caption="Nombre del archivo"></dxi-column>
+                <dxi-column
+                  caption="Vista Previa"
+                  cellTemplate="imageCell"
+                  [width]="120"
+                  alignment="center"
+                ></dxi-column>
 
-    <dxi-column
-      caption="Categoría"
-      cellTemplate="categoryCell"
-      [width]="150"
-    ></dxi-column>
+                <dxi-column
+                  dataField="name"
+                  caption="Nombre del archivo"
+                ></dxi-column>
 
-    <dxi-column
-      dataField="path"
-      caption="Ruta en Storage"
-      [width]="180"
-      cellTemplate="pathCell"
-    ></dxi-column>
+                <dxi-column
+                  caption="Categoría"
+                  cellTemplate="categoryCell"
+                  [width]="150"
+                ></dxi-column>
 
-    <dxi-column
-      dataField="created_at"
-      caption="Fecha"
-      dataType="date"
-      format="shortDate"
-      [width]="130"
-    ></dxi-column>
+                <dxi-column
+                  dataField="path"
+                  caption="Ruta en Storage"
+                  [width]="180"
+                  cellTemplate="pathCell"
+                ></dxi-column>
 
-    <dxi-column
-      caption="Acciones"
-      cellTemplate="actionsCell"
-      [width]="300"
-      alignment="center"
-    ></dxi-column>
+                <dxi-column
+                  dataField="created_at"
+                  caption="Fecha"
+                  dataType="date"
+                  format="shortDate"
+                  [width]="130"
+                ></dxi-column>
 
-    <div *dxTemplate="let row of 'imageCell'" class="img-preview-cell">
-      <ng-container *ngIf="isImage(row?.data); else documentPreview">
-        <img
-          [src]="row?.data?.url"
-          [alt]="row?.data?.name"
-          class="grid-thumbnail"
-          (click)="onPreview(row?.data)"
-          title="Clic para ampliar"
-        />
-      </ng-container>
-      <ng-template #documentPreview>
-        <div class="document-preview" [attr.aria-label]="getFileExtension(row?.data)">
-          <span class="document-icon" aria-hidden="true">📄</span>
-          <span>{{ getFileExtension(row?.data) }}</span>
+                <dxi-column
+                  caption="Acciones"
+                  cellTemplate="actionsCell"
+                  [width]="300"
+                  alignment="center"
+                ></dxi-column>
+
+                <div
+                  *dxTemplate="let row of 'imageCell'"
+                  class="img-preview-cell"
+                >
+                  <ng-container
+                    *ngIf="isImage(row?.data); else documentPreview"
+                  >
+                    <img
+                      [src]="row?.data?.url"
+                      [alt]="row?.data?.name"
+                      class="grid-thumbnail"
+                      (click)="onPreview(row?.data)"
+                      title="Clic para ampliar"
+                    />
+                  </ng-container>
+                  <ng-template #documentPreview>
+                    <div
+                      class="document-preview"
+                      [attr.aria-label]="getFileExtension(row?.data)"
+                    >
+                      <span class="document-icon" aria-hidden="true">📄</span>
+                      <span>{{ getFileExtension(row?.data) }}</span>
+                    </div>
+                  </ng-template>
+                </div>
+
+                <div *dxTemplate="let row of 'categoryCell'">
+                  <span class="category-badge">
+                    {{ getCategoryLabel(row?.data?.category) }}
+                  </span>
+                </div>
+
+                <div *dxTemplate="let row of 'pathCell'">
+                  <code class="path-chip">{{ row?.data?.path }}</code>
+                </div>
+
+                <div
+                  *dxTemplate="let row of 'actionsCell'"
+                  class="action-buttons"
+                >
+                  <button
+                    *ngIf="isImage(row?.data)"
+                    type="button"
+                    class="action-btn btn-view"
+                    (click)="onPreview(row?.data)"
+                    title="Ver imagen completa"
+                  >
+                    <span class="action-icon" aria-hidden="true">👁️</span>
+                    <span class="action-label">Ver</span>
+                  </button>
+                  <button
+                    type="button"
+                    class="action-btn btn-replace"
+                    (click)="openReplaceDialog(row?.data, replaceFileInput)"
+                    title="Reemplazar archivo"
+                  >
+                    <span class="action-icon" aria-hidden="true">🔄</span>
+                    <span class="action-label">Cambiar</span>
+                  </button>
+                  <button
+                    type="button"
+                    class="action-btn btn-download"
+                    (click)="onDownload(row?.data)"
+                    title="Descargar archivo"
+                  >
+                    <span class="action-icon" aria-hidden="true">⬇️</span>
+                    <span class="action-label">Descargar</span>
+                  </button>
+                  <button
+                    type="button"
+                    class="action-btn btn-delete"
+                    (click)="onDelete(row?.data)"
+                    title="Eliminar de Supabase"
+                  >
+                    <span class="action-icon" aria-hidden="true">🗑️</span>
+                  </button>
+                </div>
+
+                <dxo-paging [pageSize]="6"></dxo-paging>
+                <dxo-pager
+                  [showPageSizeSelector]="true"
+                  [allowedPageSizes]="[6, 12, 24]"
+                  [showInfo]="true"
+                ></dxo-pager>
+              </dx-data-grid>
+            </div>
+
+            <!-- Modal Popup para vista previa de imagen en grande -->
+            <dx-popup
+              [(visible)]="popupVisible"
+              [width]="'92vw'"
+              [maxWidth]="620"
+              [height]="'auto'"
+              [showTitle]="true"
+              [title]="selectedImage?.name || 'Vista Previa de Imagen'"
+              [dragEnabled]="false"
+              [closeOnOutsideClick]="true"
+            >
+              <div
+                *dxTemplate="let data of 'content'"
+                class="popup-image-container"
+              >
+                <div class="popup-image-wrapper">
+                  <img
+                    [src]="selectedImage?.url"
+                    [alt]="selectedImage?.name"
+                    class="popup-image"
+                  />
+                </div>
+                <div class="popup-image-meta">
+                  <div>
+                    <strong>Ruta:</strong>
+                    <code>{{ selectedImage?.path }}</code>
+                  </div>
+                  <div *ngIf="selectedImage?.created_at">
+                    <strong> Fecha: </strong>
+                    {{ selectedImage?.created_at | date: "medium" }}
+                  </div>
+                </div>
+              </div>
+            </dx-popup>
+          </div>
+
+          <div
+            *ngIf="items.Nombre == 'Add/ Edit Canciones'"
+            class="container-fluid"
+          >
+
+                      <dx-data-grid
+              [dataSource]="datasourceSongs"
+              [keyExpr]="'id'"
+              [remoteOperations]="true"
+              [showBorders]="true"
+              [showColumnLines]="true"
+              [showRowLines]="true"
+              [showBorders]="true"
+              [rowAlternationEnabled]="true"
+              (onSaving)="onSavingSongs($event)"
+              height="30vh"
+              [twoWayBindingEnabled]="false"
+              [allowColumnResizing]="true"
+              (onExporting)="onExporting($event)"
+              (onRowClick)="onRowClick($event)"
+            >
+              <dxo-export [enabled]="true"></dxo-export>
+              <dxo-filter-row [visible]="false"></dxo-filter-row>
+              <dxo-header-filter
+                [visible]="true"
+                allowSearch="true"
+              ></dxo-header-filter>
+              <dxo-group-panel [visible]="false"></dxo-group-panel>
+              <dxo-scrolling mode="virtual"></dxo-scrolling>
+
+              <dxo-editing
+                mode="popup"
+                [allowAdding]="true"
+                [allowUpdating]="true"
+                [allowDeleting]="true"
+                [useIcons]="true"
+              >
+                <dxo-popup
+                  title="Add/Edit Letras"
+                  [showTitle]="true"
+                  [width]="songEditorPopupWidth"
+                  [height]="songEditorPopupHeight"
+                  [position]="songEditorPopupPosition"
+                  [wrapperAttr]="{ class: 'song-editor-popup' }"
+                >
+                </dxo-popup>
+                <dxo-form>
+                  <dxi-item itemType="group" [colCount]="1" [colSpan]="2">
+                    <dxi-item
+                      dataField="Titulo"
+                      editorType="dxTextBox"
+                      [editorOptions]="{
+                        placeholder: 'Titulo',
+                        showClearButton: true
+                      }"
+                    ></dxi-item>
+
+                    <dxi-item
+                      dataField="Acordes"
+                      editorType="dxTextArea"
+                      [editorOptions]="{
+                        placeholder: 'Acordes',
+                        showClearButton: true
+                      }"
+                    ></dxi-item>
+
+                    <dxi-item
+                      dataField="Letra"
+                      editorType="dxTextArea"
+                      [editorOptions]="{
+                        placeholder: 'Letra',
+                        showClearButton: true
+                      }"
+                    ></dxi-item>
+
+                    <!-- <dxi-item
+                      dataField="isActive"
+                      editorType="dxSwitch"
+                      [editorOptions]="{
+                        dataSource: datasourceSongs,
+                        displayExpr: 'active',
+                        valueExpr: 'active',
+                        switchedOnText: 'Yes',
+                        switchedOffText: 'NO',
+                        width: 80
+                      }"
+                    >
+                      <dxo-label location="left"></dxo-label>
+                    </dxi-item> -->
+
+                    <dxi-item
+                      dataField="usaDomingo"
+                      editorType="dxSwitch"
+                      [editorOptions]="{
+                        dataSource: datasourceSongs,
+                        displayExpr: 'active',
+                        valueExpr: 'active',
+                        switchedOnText: 'Yes',
+                        switchedOffText: 'NO',
+                        width: 80
+                      }"
+                    >
+                      <dxo-label location="left"></dxo-label>
+                    </dxi-item>
+                  </dxi-item>
+                </dxo-form>
+                <dx-switch
+                  [(value)]="showOnlySunday"
+                  text="Mostrar solo canciones para el domingo"
+                ></dx-switch>
+              </dxo-editing>
+
+              <!---------------------Data grid para que se muestre una tabla dentro de agregar user--------------------->
+              <div
+                *dxTemplate="let cellInfo of 'singleDropDownBoxEditor'"
+                style="margin-top: 10px"
+              >
+                <dx-drop-down-box
+                  [dataSource]="datasourceSongs"
+                  [(value)]="cellInfo.value"
+                  [displayExpr]="getDisplayExpr"
+                  valueExpr="Nombre"
+                  contentTemplate="contentTemplate"
+                >
+                  <div *dxTemplate="let e of 'contentTemplate'">
+                    <dx-data-grid
+                      [dataSource]="datasourceSongs"
+                      [remoteOperations]="true"
+                      [height]="250"
+                      [keyExpr]="'Nombre'"
+                      [selectedRowKeys]="[cellInfo.value]"
+                      [focusedRowEnabled]="true"
+                      [focusedRowKey]="cellInfo.value"
+                      [hoverStateEnabled]="true"
+                      (onSelectionChanged)="
+                        onSelectionChanged(
+                          $event.selectedRowKeys,
+                          cellInfo,
+                          e.component
+                        )
+                      "
+                    >
+                      <dxo-search-panel
+                        [visible]="true"
+                        [searchVisibleColumnsOnly]="true"
+                      ></dxo-search-panel>
+                      <dxi-column
+                        dataField="Nombre"
+                        caption="Nombre"
+                      ></dxi-column>
+                      <dxo-paging [enabled]="true" [pageSize]="10"></dxo-paging>
+                      <dxo-scrolling mode="virtual"></dxo-scrolling>
+                      <dxo-selection mode="single"></dxo-selection>
+                    </dx-data-grid>
+                  </div>
+                </dx-drop-down-box>
+              </div>
+              <!------------------------------------Data grid principal de la tabla---------------------------------------------->
+
+              <dxo-search-panel
+                [visible]="true"
+                [width]="100"
+              ></dxo-search-panel>
+              <dxi-column dataField="Titulo" caption="Titulo"> </dxi-column>
+              <dxi-column dataField="Acordes" [visible]="false"></dxi-column>
+              <dxi-column dataField="Letra" [visible]="false"></dxi-column>
+              <!-- <dxi-column
+                dataField="isActive"
+                caption="is Active"
+                alignment="center"
+              >
+              </dxi-column> -->
+              <dxi-column
+                alignment="center"
+                dataField="usaDomingo"
+                caption="Se usa el Domingo?"
+              ></dxi-column>
+            </dx-data-grid>
+
+            <br />
+            
+            <!-- PREVISUALIZACION -->
+            <div *ngIf="loadIndicatorVisible === false" class="preview">
+              <div class="column song-preview-column">
+                <h3>Previsualización</h3>
+                <div
+                  *ngIf="selectedSong; else selectSongPrompt"
+                  class="song-preview-content"
+                >
+                  <button
+                    type="button"
+                    class="download-pdf-button"
+                    (click)="downloadSongPdf()"
+                  >
+                    Descargar letra y acordes en PDF
+                  </button>
+                  <section class="song-preview-section song-preview-title">
+                    <h4>Título</h4>
+                    <pre>{{ previewTitulo }}</pre>
+                  </section>
+                  <section class="song-preview-section">
+                    <h4>Acordes</h4>
+                    <pre>{{ previewAcordes }}</pre>
+                  </section>
+                  <section class="song-preview-section song-preview-lyrics">
+                    <h4>Letra</h4>
+                    <pre>{{ previewLetra }}</pre>
+                  </section>
+                </div>
+                <ng-template #selectSongPrompt>
+                  <p class="song-preview-empty">
+                    Selecciona una canción de la tabla para ver su contenido.
+                  </p>
+                </ng-template>
+              </div>
+
+              <div class="column sunday-songs-column" style="width: 30%">
+                <h3>Canciones para el domingo</h3>
+                <div>
+                  <dx-data-grid
+                    [dataSource]="filteredSundaySongs"
+                    [showBorders]="true"
+                    [columnAutoWidth]="false"
+                    [rowAlternationEnabled]="true"
+                    (onRowClick)="onRowClick($event)"
+                    height="auto"
+                    width="100%"
+                    style="max-width: 580px"
+                  >
+                    <dxi-column
+                      dataField="Titulo"
+                      caption="Título"
+                    ></dxi-column>
+                  </dx-data-grid>
+                </div>
+              </div>
+
+              <div class="column musicians-column">
+                <h3>Músicos que tocan el domingo</h3>
+
+                <dx-popup
+                  [(visible)]="musiciansPopupVisible"
+                  [width]="600"
+                  [height]="400"
+                  [showTitle]="true"
+                  title="Selecciona músicos para el domingo"
+                >
+                  <dx-data-grid
+                    [dataSource]="filteredServidoresMusicos"
+                    [showBorders]="true"
+                    [columnAutoWidth]="false"
+                    [rowAlternationEnabled]="true"
+                    height="auto"
+                    width="100%"
+                    style="max-width: 580px"
+                  >
+                    <dxi-column
+                      dataField="Nombre"
+                      caption="Músico"
+                    ></dxi-column>
+                    <dxi-column
+                      dataField="tocaDomingo"
+                      caption="Toca este domingo"
+                      dataType="boolean"
+                      [allowEditing]="true"
+                    ></dxi-column>
+                  </dx-data-grid>
+                  <div style="text-align: right; margin-top: 20px">
+                    <dx-button
+                      text="Cerrar"
+                      (onClick)="musiciansPopupVisible = false"
+                    ></dx-button>
+                  </div>
+                </dx-popup>
+
+                <dx-data-grid
+                  [dataSource]="filteredServidoresMusicos"
+                  [showBorders]="true"
+                  [columnAutoWidth]="false"
+                  [rowAlternationEnabled]="true"
+                  height="auto"
+                  width="100%"
+                  style="max-width: 580px"
+                >
+                  <dxi-column dataField="Nombre" caption="Nombre"></dxi-column>
+                  <dxi-column
+                    dataField="Nombre"
+                    caption="Apellido"
+                  ></dxi-column>
+                  <dxi-column
+                    dataField="tocaDomingo"
+                    caption="Toca/Canta el Domingo"
+                  ></dxi-column>
+                </dx-data-grid>
+              </div>
+            </div>
+          </div>
         </div>
-      </ng-template>
-    </div>
-
-    <div *dxTemplate="let row of 'categoryCell'">
-      <span class="category-badge">
-        {{ getCategoryLabel(row?.data?.category) }}
-      </span>
-    </div>
-
-    <div *dxTemplate="let row of 'pathCell'">
-      <code class="path-chip">{{ row?.data?.path }}</code>
-    </div>
-
-    <div *dxTemplate="let row of 'actionsCell'" class="action-buttons">
-      <button
-        *ngIf="isImage(row?.data)"
-        type="button"
-        class="action-btn btn-view"
-        (click)="onPreview(row?.data)"
-        title="Ver imagen completa"
-      >
-        <span class="action-icon" aria-hidden="true">👁️</span>
-        <span class="action-label">Ver</span>
-      </button>
-      <button
-        type="button"
-        class="action-btn btn-replace"
-        (click)="openReplaceDialog(row?.data, replaceFileInput)"
-        title="Reemplazar archivo"
-      >
-        <span class="action-icon" aria-hidden="true">🔄</span>
-        <span class="action-label">Cambiar</span>
-      </button>
-      <button
-        type="button"
-        class="action-btn btn-download"
-        (click)="onDownload(row?.data)"
-        title="Descargar archivo"
-      >
-        <span class="action-icon" aria-hidden="true">⬇️</span>
-        <span class="action-label">Descargar</span>
-      </button>
-      <button
-        type="button"
-        class="action-btn btn-delete"
-        (click)="onDelete(row?.data)"
-        title="Eliminar de Supabase"
-      >
-        <span class="action-icon" aria-hidden="true">🗑️</span>
-      </button>
-    </div>
-
-    <dxo-paging [pageSize]="6"></dxo-paging>
-    <dxo-pager
-      [showPageSizeSelector]="true"
-      [allowedPageSizes]="[6, 12, 24]"
-      [showInfo]="true"
-    ></dxo-pager>
-  </dx-data-grid>
-</div>
-
-<!-- Modal Popup para vista previa de imagen en grande -->
-<dx-popup
-  [(visible)]="popupVisible"
-  [width]="620"
-  [height]="'auto'"
-  [showTitle]="true"
-  [title]="selectedImage?.name || 'Vista Previa de Imagen'"
-  [dragEnabled]="false"
-  [closeOnOutsideClick]="true"
->
-  <div *dxTemplate="let data of 'content'" class="popup-image-container">
-    <div class="popup-image-wrapper">
-      <img
-        [src]="selectedImage?.url"
-        [alt]="selectedImage?.name"
-        class="popup-image"
-      />
-    </div>
-    <div class="popup-image-meta">
-      <div>
-        <strong>Ruta:</strong> <code>{{ selectedImage?.path }}</code>
       </div>
-      <div *ngIf="selectedImage?.created_at">
-        <strong> Fecha: </strong> {{ selectedImage?.created_at | date: 'medium' }}
-      </div>
-    </div>
+    </dx-tab-panel>
   </div>
-</dx-popup>
+</div>
